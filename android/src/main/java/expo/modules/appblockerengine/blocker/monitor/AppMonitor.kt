@@ -315,4 +315,50 @@ class AppMonitor(private val context: Context) {
         }
         return sessions
     }
+
+    // Periods one of the given apps was in front, from the foreground and
+    // background events (kept for roughly ten days). Another app coming to
+    // the front or the screen going off ends a session, so time behind the
+    // lock screen isn't counted. A session already running at startMillis is
+    // left out, as in getScreenSessions.
+    @Suppress("DEPRECATION")
+    fun getAppSessions(packageNames: Set<String>, startMillis: Long, endMillis: Long): List<ScreenSession> {
+        if (packageNames.isEmpty() || !hasUsageStatsPermission()) {
+            return emptyList()
+        }
+
+        val sessions = mutableListOf<ScreenSession>()
+        var openPackage: String? = null
+        var openSince = 0L
+        fun close(at: Long) {
+            if (openPackage != null && at > openSince) {
+                sessions += ScreenSession(openSince, at)
+            }
+            openPackage = null
+        }
+
+        val events = usageStatsManager.queryEvents(startMillis, endMillis)
+        val event = UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            when (event.eventType) {
+                // ACTIVITY_RESUMED/PAUSED from Android 10 share these values.
+                UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                    if (event.packageName == openPackage) continue
+                    close(event.timeStamp)
+                    if (event.packageName in packageNames) {
+                        openPackage = event.packageName
+                        openSince = event.timeStamp
+                    }
+                }
+                UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                    if (event.packageName == openPackage) close(event.timeStamp)
+                }
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> close(event.timeStamp)
+            }
+        }
+
+        close(minOf(endMillis, System.currentTimeMillis()))
+        return sessions
+    }
 }

@@ -199,6 +199,10 @@ class AppBlockerManager private constructor(private val context: Context) {
     fun getScreenSessions(startMillis: Long, endMillis: Long): List<ScreenSession>? {
         return appMonitor.getScreenSessions(startMillis, endMillis)
     }
+
+    fun getAppSessions(packageNames: Set<String>, startMillis: Long, endMillis: Long): List<ScreenSession> {
+        return appMonitor.getAppSessions(packageNames, startMillis, endMillis)
+    }
     
     private fun startServiceIfNeeded() {
         val state = preferencesManager.loadState()
