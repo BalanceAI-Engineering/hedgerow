@@ -27,9 +27,11 @@ class AppMonitor(private val context: Context) {
         // Once per process: far enough back to find an app held in front across a
         // service restart. Later polls only cover the gap since the last one.
         private const val INITIAL_LOOKBACK_MS = 24 * 60 * 60 * 1000L
-        // ACTIVITY_RESUMED (API 29+) under its pre-29 name.
+        // ACTIVITY_RESUMED and ACTIVITY_PAUSED (API 29+) under their pre-29 names.
         @Suppress("DEPRECATION")
         private const val RESUMED_EVENT = UsageEvents.Event.MOVE_TO_FOREGROUND
+        @Suppress("DEPRECATION")
+        private const val PAUSED_EVENT = UsageEvents.Event.MOVE_TO_BACKGROUND
         // Spelled out because TelephonyManager.ACTION_EMERGENCY_ASSISTANCE is
         // @SystemApi and absent from the public SDK. Matches the <queries> entry
         // app.plugin.js adds, without which this would never resolve on API 30+.
@@ -58,9 +60,9 @@ class AppMonitor(private val context: Context) {
         return appOps == AppOpsManager.MODE_ALLOWED
     }
     
-    // Last app seen resuming. Events only arrive on a switch, so staying in one
-    // app produces none; the last known app carries over between polls.
-    private var lastForegroundPackage: String? = null
+    // Events only arrive on a switch, so staying in one app produces none; what
+    // the tracker knows carries over between polls.
+    private val foregroundTracker = ForegroundTracker()
     private var lastQueryMillis: Long? = null
     
     fun getCurrentForegroundApp(): String? {
@@ -78,12 +80,18 @@ class AppMonitor(private val context: Context) {
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.eventType == RESUMED_EVENT) {
-                lastForegroundPackage = event.packageName
+            // The margin replays the last few seconds; the tracker ends in the
+            // same place however often it sees them.
+            when (event.eventType) {
+                RESUMED_EVENT -> foregroundTracker.onResumed(event.packageName, event.className)
+                PAUSED_EVENT -> foregroundTracker.onPaused(event.packageName, event.className)
+                UsageEvents.Event.ACTIVITY_STOPPED ->
+                    foregroundTracker.onStopped(event.packageName, event.className)
+                UsageEvents.Event.DEVICE_SHUTDOWN -> foregroundTracker.onShutdown()
             }
         }
         
-        return lastForegroundPackage
+        return foregroundTracker.foregroundPackage
     }
     
     // Launchable apps only, visible through the plugin's MAIN/LAUNCHER <queries>
