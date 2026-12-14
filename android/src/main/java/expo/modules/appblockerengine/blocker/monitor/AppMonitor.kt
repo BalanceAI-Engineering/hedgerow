@@ -84,8 +84,9 @@ class AppMonitor(private val context: Context) {
             // same place however often it sees them.
             when (event.eventType) {
                 RESUMED_EVENT -> foregroundTracker.onResumed(event.packageName, event.className)
-                PAUSED_EVENT, UsageEvents.Event.ACTIVITY_STOPPED ->
-                    foregroundTracker.onPaused(event.packageName, event.className)
+                PAUSED_EVENT -> foregroundTracker.onPaused(event.packageName, event.className)
+                UsageEvents.Event.ACTIVITY_STOPPED ->
+                    foregroundTracker.onStopped(event.packageName, event.className)
                 UsageEvents.Event.DEVICE_SHUTDOWN -> foregroundTracker.onShutdown()
             }
         }

@@ -46,6 +46,43 @@ class ForegroundTrackerTest {
         assertEquals(clock, tracker.foregroundPackage)
     }
 
+    // The screen turns off on the app that came back from recents.
+    @Test
+    fun keepsTheAppBehindRecentsWhenItPausesLast() {
+        tracker.onResumed(clock, "DeskClock")
+        tracker.onResumed(launcher, "RecentsActivity")
+        tracker.onPaused(launcher, "RecentsActivity")
+        tracker.onPaused(clock, "DeskClock")
+
+        assertEquals(clock, tracker.foregroundPackage)
+
+        tracker.onResumed(launcher, "RecentsActivity")
+        tracker.onPaused(launcher, "RecentsActivity")
+        tracker.onPaused(clock, "DeskClock")
+
+        assertEquals(clock, tracker.foregroundPackage)
+    }
+
+    @Test
+    fun aLateStopDoesNotChangeWhatWasInFront() {
+        tracker.onResumed(launcher, "Home")
+        tracker.onResumed(clock, "DeskClock")
+        tracker.onPaused(launcher, "Home")
+        tracker.onPaused(clock, "DeskClock")
+        tracker.onStopped(launcher, "Home")
+
+        assertEquals(clock, tracker.foregroundPackage)
+    }
+
+    @Test
+    fun knowsNothingAfterAShutdownUntilTheNextResume() {
+        tracker.onResumed(clock, "DeskClock")
+        tracker.onPaused(clock, "DeskClock")
+        tracker.onShutdown()
+
+        assertNull(tracker.foregroundPackage)
+    }
+
     @Test
     fun endsInTheSamePlaceWhenRecentEventsReplay() {
         tracker.onResumed(clock, "DeskClock")

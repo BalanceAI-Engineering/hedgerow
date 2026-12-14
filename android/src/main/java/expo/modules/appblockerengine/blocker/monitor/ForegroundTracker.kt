@@ -6,26 +6,36 @@ package expo.modules.appblockerengine.blocker.monitor
 class ForegroundTracker {
     // Activities resumed and not paused since, oldest first.
     private val resumed = LinkedHashSet<Pair<String, String?>>()
-    private var lastResumedPackage: String? = null
+    // The last app to pause with nothing left resumed, as when the screen
+    // turns off. Set from the pause itself, whether or not its resume was
+    // seen, so replayed events end in the same place.
+    private var lastInFront: String? = null
 
     fun onResumed(packageName: String, className: String?) {
         val activity = packageName to className
         resumed.remove(activity)
         resumed.add(activity)
-        lastResumedPackage = packageName
     }
 
     fun onPaused(packageName: String, className: String?) {
         resumed.remove(packageName to className)
+        if (resumed.isEmpty()) {
+            lastInFront = packageName
+        }
     }
 
-    // A shutdown logs no pauses, so what was resumed before it no longer is.
+    // A stop trails the pause, sometimes after another app's; it says nothing
+    // new about what was in front.
+    fun onStopped(packageName: String, className: String?) {
+        resumed.remove(packageName to className)
+    }
+
+    // A shutdown logs no pauses, so nothing from before it still holds.
     fun onShutdown() {
         resumed.clear()
+        lastInFront = null
     }
 
-    // With everything paused, as with the screen off, the last app in front
-    // still counts.
     val foregroundPackage: String?
-        get() = resumed.lastOrNull()?.first ?: lastResumedPackage
+        get() = resumed.lastOrNull()?.first ?: lastInFront
 }
