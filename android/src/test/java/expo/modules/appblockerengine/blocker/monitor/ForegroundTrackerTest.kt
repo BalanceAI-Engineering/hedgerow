@@ -75,6 +75,28 @@ class ForegroundTrackerTest {
     }
 
     @Test
+    fun aLateStopLeavesANewerActivityOfTheSameClass() {
+        tracker.onResumed(launcher, "Home")
+        tracker.onPaused(launcher, "Home")
+        tracker.onResumed(clock, "DeskClock")
+        tracker.onPaused(clock, "DeskClock")
+        tracker.onResumed(launcher, "Home")
+        tracker.onResumed(clock, "DeskClock")
+        tracker.onStopped(clock, "DeskClock")
+
+        assertEquals(clock, tracker.foregroundPackage)
+    }
+
+    @Test
+    fun aStopWithoutItsPauseStandsInForIt() {
+        tracker.onResumed(launcher, "Home")
+        tracker.onResumed(clock, "DeskClock")
+        tracker.onStopped(clock, "DeskClock")
+
+        assertEquals(launcher, tracker.foregroundPackage)
+    }
+
+    @Test
     fun knowsNothingAfterAShutdownUntilTheNextResume() {
         tracker.onResumed(clock, "DeskClock")
         tracker.onPaused(clock, "DeskClock")
