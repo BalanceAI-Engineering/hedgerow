@@ -46,9 +46,11 @@ export interface OverlayConfig {
   buttonMarginTop?: number;
   showCloseButton?: boolean;
   closeButtonColor?: string;
-  // The foreground service's notification, shown while blocking is active.
+  // The foreground service's notification, including while apps are unlocked.
   notificationTitle?: string;
   notificationText?: string;
+  notificationTextUnlocked?: string;
+  notificationTextUnlockedFocus?: string;
   notificationChannelName?: string;
 }
 

@@ -1,6 +1,7 @@
 package expo.modules.appblockerengine.blocker.model
 
 import java.util.Calendar
+import java.util.TimeZone
 
 // A daily stretch, in minutes after local midnight, that blocks even while the
 // blocker is paused. endMinute is exclusive; 1440 is midnight.
@@ -90,8 +91,32 @@ data class OverlayConfig(
     val closeButtonColor: String = "#666666",
     val notificationTitle: String = DEFAULT_NOTIFICATION_TITLE,
     val notificationText: String = DEFAULT_NOTIFICATION_TEXT,
-    val notificationChannelName: String = DEFAULT_NOTIFICATION_CHANNEL_NAME
+    val notificationChannelName: String = DEFAULT_NOTIFICATION_CHANNEL_NAME,
+    val notificationTextUnlocked: String? = null,
+    val notificationTextUnlockedFocus: String? = null
 ) {
+    internal fun notificationTextAt(state: BlockerState, now: Long, heldOpen: Boolean): String {
+        if (!heldOpen) return notificationText
+
+        val focusResumesAt = maxOf(now, state.windowsPausedUntilMillis ?: now)
+        val dailyPauseEndsAt = state.pausedUntilMillis ?: now
+        if (state.windows.isNotEmpty() && focusResumesAt < dailyPauseEndsAt) {
+            val nextWindow = state.millisUntilNextWindowStart(focusResumesAt)
+                ?.minus(focusResumesAt.mod(1000L))
+            // Focus windows are measured in local time, so a daylight-saving shift changes this interval.
+            val zone = TimeZone.getDefault()
+            val localTimeRemaining = dailyPauseEndsAt - focusResumesAt +
+                zone.getOffset(dailyPauseEndsAt) - zone.getOffset(focusResumesAt)
+            if (state.isInWindowAt(focusResumesAt) ||
+                (nextWindow != null && nextWindow < localTimeRemaining)
+            ) {
+                return notificationTextUnlockedFocus ?: notificationTextUnlocked ?: notificationText
+            }
+        }
+
+        return notificationTextUnlocked ?: notificationText
+    }
+
     companion object {
         const val DEFAULT_NOTIFICATION_TITLE = "App Blocker Active"
         const val DEFAULT_NOTIFICATION_TEXT = "Monitoring apps in background"

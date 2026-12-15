@@ -28,6 +28,7 @@ class BlockerService : Service() {
     
     private var lastBlockedPackage: String? = null
     private var lastConfigHash: Int = 0
+    private var lastNotificationCopy: Pair<String, String>? = null
     
     private val monitorRunnable = object : Runnable {
         override fun run() {
@@ -92,7 +93,12 @@ class BlockerService : Service() {
                 // Re-read on every start, so copy set by the app after the
                 // service was created reaches the channel and the notification.
                 createNotificationChannel()
-                startForeground(NOTIFICATION_ID, createNotification())
+                val config = preferencesManager.loadOverlayConfig()
+                val state = preferencesManager.loadState()
+                val now = System.currentTimeMillis()
+                val text = config.notificationTextAt(state, now, state.isHeldOpenAt(now))
+                startForeground(NOTIFICATION_ID, createNotification(config.notificationTitle, text))
+                lastNotificationCopy = config.notificationTitle to text
                 startMonitoring()
             }
         }
@@ -124,7 +130,7 @@ class BlockerService : Service() {
         }
     }
     
-    private fun createNotification(): Notification {
+    private fun createNotification(title: String, text: String): Notification {
         val pendingIntent = PendingIntent.getActivity(
             this,
             0,
@@ -132,10 +138,11 @@ class BlockerService : Service() {
             PendingIntent.FLAG_IMMUTABLE
         )
         
-        val config = preferencesManager.loadOverlayConfig()
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(config.notificationTitle)
-            .setContentText(config.notificationText)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setOnlyAlertOnce(true)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
@@ -161,7 +168,18 @@ class BlockerService : Service() {
         val state = preferencesManager.loadState()
         val now = System.currentTimeMillis()
         
-        if (state.isHeldOpenAt(now)) {
+        val heldOpen = state.isHeldOpenAt(now)
+        val latestConfig = preferencesManager.loadOverlayConfig()
+        val text = latestConfig.notificationTextAt(state, now, heldOpen)
+        val title = latestConfig.notificationTitle
+        val lastCopy = lastNotificationCopy
+        if (lastCopy == null || lastCopy.first != title || lastCopy.second != text) {
+            getSystemService(NotificationManager::class.java)
+                .notify(NOTIFICATION_ID, createNotification(title, text))
+            lastNotificationCopy = title to text
+        }
+
+        if (heldOpen) {
             if (overlayController.isOverlayShowing()) {
                 overlayController.hideOverlay()
                 lastBlockedPackage = null
@@ -215,7 +233,6 @@ class BlockerService : Service() {
         )
         
         if (shouldBlock) {
-            val latestConfig = preferencesManager.loadOverlayConfig()
             val configHash = latestConfig.hashCode()
             
             if (lastBlockedPackage == currentApp && 

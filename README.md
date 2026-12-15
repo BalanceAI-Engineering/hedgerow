@@ -412,12 +412,14 @@ export default function App() {
 
 ### Foreground Notification Options
 
-The service reads these when it starts, so set them with `updateOverlayConfig` before `block()` or `scheduleAt()`; an update while blocking is already running shows on the next start. Blank values fall back to the defaults.
+Set these with `updateOverlayConfig` before calling `block()` or `scheduleAt()`. The service refreshes the title and text during its blocking checks and reads the channel name when it starts. Blank values use the defaults.
 
 ```typescript
 {
   notificationTitle?: string,       // default: "App Blocker Active"
   notificationText?: string,        // default: "Monitoring apps in background"
+  notificationTextUnlocked?: string, // While apps are unlocked (defaults to notificationText)
+  notificationTextUnlockedFocus?: string, // While unlocked with a focus window still due (defaults to notificationTextUnlocked)
   notificationChannelName?: string, // Shown in the app's notification settings (default: "App Blocker")
 }
 ```
