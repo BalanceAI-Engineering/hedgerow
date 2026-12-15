@@ -84,6 +84,7 @@ class BlockerService : Service() {
         overlayController.updateConfig(config)
         
         createNotificationChannel()
+        preferencesManager.registerChangeListener(preferencesListener)
     }
     
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
