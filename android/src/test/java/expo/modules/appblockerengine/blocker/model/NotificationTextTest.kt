@@ -20,6 +20,18 @@ class NotificationTextTest {
     }
 
     @Test
+    fun notificationUsesUnlockedTextWhileABlockingScheduleIsInactive() {
+        val start = time(hour = 10)
+        val pending = BlockerState(scheduledAtMillis = start)
+        val activated = pending.copy(scheduleActivated = true)
+
+        assertEquals("Unlocked until tomorrow", textAt(pending, start - 1))
+        assertEquals("Unlocked until tomorrow", textAt(activated, start - 1))
+        assertEquals("Locked until check-in", textAt(activated, start))
+        assertEquals("Locked until check-in", textAt(pending.copy(isBlocking = true), start - 1))
+    }
+
+    @Test
     fun checkInUnlocksUntilMidnight() {
         val checkedIn = locked.copy(pausedUntilMillis = midnight)
 
@@ -75,7 +87,7 @@ class NotificationTextTest {
         val now = midnight - 1
         val checkedIn = locked.copy(pausedUntilMillis = midnight)
 
-        assertEquals("Blocking is enabled", oldConfig.notificationTextAt(checkedIn, now, true))
+        assertEquals("Blocking is enabled", oldConfig.notificationTextAt(checkedIn, now, checkedIn.isBlockingAt(now)))
     }
 
     private fun withFocusHours() = locked.copy(
@@ -84,7 +96,7 @@ class NotificationTextTest {
     )
 
     private fun textAt(state: BlockerState, now: Long) =
-        config.notificationTextAt(state, now, state.isHeldOpenAt(now))
+        config.notificationTextAt(state, now, state.isBlockingAt(now))
 
     private fun time(day: Int = 1, hour: Int, month: Int = Calendar.DECEMBER): Long =
         Calendar.getInstance().apply {

@@ -42,6 +42,12 @@ data class BlockerState(
     fun isHeldOpenAt(nowMillis: Long): Boolean =
         isPausedAt(nowMillis) && !isInWindowAt(nowMillis)
 
+    internal fun isBlockingAt(nowMillis: Long): Boolean {
+        if (isHeldOpenAt(nowMillis)) return false
+        if (scheduleActivated) return scheduledAtMillis?.let { nowMillis >= it } == true
+        return isBlocking
+    }
+
     // So a paused service wakes when the next window starts, not up to a poll
     // interval later. Null with no windows.
     fun millisUntilNextWindowStart(nowMillis: Long): Long? {
@@ -95,8 +101,8 @@ data class OverlayConfig(
     val notificationTextUnlocked: String? = null,
     val notificationTextUnlockedFocus: String? = null
 ) {
-    internal fun notificationTextAt(state: BlockerState, now: Long, heldOpen: Boolean): String {
-        if (!heldOpen) return notificationText
+    internal fun notificationTextAt(state: BlockerState, now: Long, blocking: Boolean): String {
+        if (blocking) return notificationText
 
         val focusResumesAt = maxOf(now, state.windowsPausedUntilMillis ?: now)
         val dailyPauseEndsAt = state.pausedUntilMillis ?: now

@@ -64,6 +64,14 @@ class PreferencesManager(context: Context) {
         }
     }
     
+    internal fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    internal fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+    }
+
     fun saveState(state: BlockerState) {
         prefs.edit().apply {
             putBoolean(KEY_IS_BLOCKING, state.isBlocking)

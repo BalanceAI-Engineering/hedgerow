@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -38,6 +39,10 @@ class BlockerService : Service() {
         }
     }
     
+    private val preferencesListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (isMonitoring) requestCheck()
+    }
+
     companion object {
         const val CHANNEL_ID = "app_blocker_channel"
         const val NOTIFICATION_ID = 1001
@@ -96,7 +101,7 @@ class BlockerService : Service() {
                 val config = preferencesManager.loadOverlayConfig()
                 val state = preferencesManager.loadState()
                 val now = System.currentTimeMillis()
-                val text = config.notificationTextAt(state, now, state.isHeldOpenAt(now))
+                val text = config.notificationTextAt(state, now, state.isBlockingAt(now))
                 startForeground(NOTIFICATION_ID, createNotification(config.notificationTitle, text))
                 lastNotificationCopy = config.notificationTitle to text
                 startMonitoring()
@@ -111,6 +116,7 @@ class BlockerService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stopMonitoring()
+        preferencesManager.unregisterChangeListener(preferencesListener)
         overlayController.hideOverlay()
     }
     
@@ -154,6 +160,10 @@ class BlockerService : Service() {
     // out the paused polling interval.
     private fun startMonitoring() {
         isMonitoring = true
+        requestCheck()
+    }
+
+    private fun requestCheck() {
         handler.removeCallbacks(monitorRunnable)
         handler.post(monitorRunnable)
     }
@@ -168,9 +178,9 @@ class BlockerService : Service() {
         val state = preferencesManager.loadState()
         val now = System.currentTimeMillis()
         
-        val heldOpen = state.isHeldOpenAt(now)
+        val blocking = state.isBlockingAt(now)
         val latestConfig = preferencesManager.loadOverlayConfig()
-        val text = latestConfig.notificationTextAt(state, now, heldOpen)
+        val text = latestConfig.notificationTextAt(state, now, blocking)
         val title = latestConfig.notificationTitle
         val lastCopy = lastNotificationCopy
         if (lastCopy == null || lastCopy.first != title || lastCopy.second != text) {
@@ -179,7 +189,7 @@ class BlockerService : Service() {
             lastNotificationCopy = title to text
         }
 
-        if (heldOpen) {
+        if (!blocking && state.isHeldOpenAt(now)) {
             if (overlayController.isOverlayShowing()) {
                 overlayController.hideOverlay()
                 lastBlockedPackage = null
@@ -196,27 +206,14 @@ class BlockerService : Service() {
             ).coerceAtLeast(POLLING_INTERVAL)
         }
         
-        if (!state.isBlocking && !state.scheduleActivated) {
+        if (!blocking) {
             if (overlayController.isOverlayShowing()) {
                 overlayController.hideOverlay()
                 lastBlockedPackage = null
             }
             return POLLING_INTERVAL
         }
-        
-        if (state.scheduleActivated) {
-            val scheduledAt = state.scheduledAtMillis
-            val active = scheduledAt != null && System.currentTimeMillis() >= scheduledAt
-            
-            if (!active) {
-                if (overlayController.isOverlayShowing()) {
-                    overlayController.hideOverlay()
-                    lastBlockedPackage = null
-                }
-                return POLLING_INTERVAL
-            }
-        }
-        
+
         val currentApp = appMonitor.getCurrentForegroundApp() ?: run {
             if (overlayController.isOverlayShowing()) {
                 overlayController.hideOverlay()
