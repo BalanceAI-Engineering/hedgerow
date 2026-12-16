@@ -130,9 +130,13 @@ class OverlayController(private val context: Context) {
             }
         }
         
-        if (config.showAppIcon && appInfo.iconBase64 != null) {
+        val customIcon = config.iconPath?.let {
+            runCatching { BitmapFactory.decodeFile(it.removePrefix("file://")) }.getOrNull()
+        }
+        if (config.showAppIcon && (customIcon != null || appInfo.iconBase64 != null)) {
+            val iconSize = config.iconSize.toInt()
             val iconImageView = ImageView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(180, 180).apply {
+                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
                     bottomMargin = 24
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
@@ -140,8 +144,9 @@ class OverlayController(private val context: Context) {
             }
             
             try {
-                val decodedBytes = Base64.decode(appInfo.iconBase64, Base64.NO_WRAP)
-                val bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
+                val bitmap = customIcon ?: Base64.decode(appInfo.iconBase64, Base64.NO_WRAP).let {
+                    BitmapFactory.decodeByteArray(it, 0, it.size)
+                }
                 iconImageView.setImageBitmap(bitmap)
             } catch (e: Exception) {
             }
@@ -241,7 +246,8 @@ class OverlayController(private val context: Context) {
         
         mainLayout.addView(contentLayout)
         
-        if (!config.buttonText.isNullOrEmpty()) {
+        val hasButton = !config.buttonText.isNullOrEmpty()
+        if (hasButton || config.showCloseButton) {
             val buttonWrapper = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
@@ -254,58 +260,94 @@ class OverlayController(private val context: Context) {
                 }
             }
             
-            val button = Button(context).apply {
-                text = config.buttonText
-                setTextColor(config.buttonTextColor.toColorInt())
-                textSize = 16f
-                setTypeface(typeface, Typeface.BOLD)
-                gravity = Gravity.CENTER
+            if (hasButton) {
+                val button = Button(context).apply {
+                    text = config.buttonText
+                    setTextColor(config.buttonTextColor.toColorInt())
+                    textSize = 16f
+                    setTypeface(typeface, Typeface.BOLD)
+                    gravity = Gravity.CENTER
                 
-                val drawable = GradientDrawable().apply {
-                    setColor(config.buttonColor.toColorInt())
-                    cornerRadius = config.buttonBorderRadius
-                }
-                background = drawable
+                    val drawable = GradientDrawable().apply {
+                        setColor(config.buttonColor.toColorInt())
+                        cornerRadius = config.buttonBorderRadius
+                    }
+                    background = drawable
                 
-                layoutParams = LinearLayout.LayoutParams(
-                    config.buttonWidth.toInt(),
-                    config.buttonHeight.toInt()
-                ).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    topMargin = config.buttonMarginTop.toInt()
-                    bottomMargin = 60
+                    layoutParams = LinearLayout.LayoutParams(
+                        config.buttonWidth.toInt(),
+                        config.buttonHeight.toInt()
+                    ).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        topMargin = config.buttonMarginTop.toInt()
+                        bottomMargin = if (config.showCloseButton) 16 else 60
+                    }
+                    setPadding(30, 0, 30, 0)
                 }
-                setPadding(30, 0, 30, 0)
+            
+                button.setOnClickListener {
+                    val link = config.buttonLink
+                    if (!link.isNullOrEmpty()) {
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        
+                            val resolveInfo = context.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                            if (resolveInfo != null) {
+                                context.startActivity(intent)
+                            } else {
+                                val chooserIntent = Intent.createChooser(intent, "Open with")
+                                chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(chooserIntent)
+                            }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                    }
+                    // Fire event for JS callback
+                    // Explicit, so no other app can register for the action and learn
+                    // which app was blocked.
+                    val eventIntent = Intent(ACTION_BUTTON_CLICKED).setPackage(context.packageName)
+                    eventIntent.putExtra("packageName", appInfo.packageName)
+                    context.sendBroadcast(eventIntent)
+                }
+            
+                buttonWrapper.addView(button)
             }
             
-            button.setOnClickListener {
-                val link = config.buttonLink
-                if (!link.isNullOrEmpty()) {
+            if (config.showCloseButton) {
+                val closeButton = Button(context).apply {
+                    text = config.closeButtonText
+                    setTextColor(config.closeButtonColor.toColorInt())
+                    textSize = 16f
+                    isAllCaps = false
+                    gravity = Gravity.CENTER
+                    background = null
+                    layoutParams = LinearLayout.LayoutParams(
+                        config.buttonWidth.toInt(),
+                        config.buttonHeight.toInt()
+                    ).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        bottomMargin = 60
+                    }
+                }
+                
+                // The launcher coming to the front hides the overlay.
+                closeButton.setOnClickListener {
                     try {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        
-                        val resolveInfo = context.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-                        if (resolveInfo != null) {
-                            context.startActivity(intent)
-                        } else {
-                            val chooserIntent = Intent.createChooser(intent, "Open with")
-                            chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            context.startActivity(chooserIntent)
-                        }
+                        context.startActivity(
+                            Intent(Intent.ACTION_MAIN)
+                                .addCategory(Intent.CATEGORY_HOME)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
                 }
-                // Fire event for JS callback
-                // Explicit, so no other app can register for the action and learn
-                // which app was blocked.
-                val eventIntent = Intent(ACTION_BUTTON_CLICKED).setPackage(context.packageName)
-                eventIntent.putExtra("packageName", appInfo.packageName)
-                context.sendBroadcast(eventIntent)
+                
+                buttonWrapper.addView(closeButton)
             }
             
-            buttonWrapper.addView(button)
             mainLayout.addView(buttonWrapper)
         }
         

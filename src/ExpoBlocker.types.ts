@@ -32,6 +32,9 @@ export interface OverlayConfig {
   messageTextSize?: number;
   descriptionTextSize?: number;
   showAppIcon?: boolean;
+  // An image file that replaces the blocked app's icon, and the icon's size in pixels.
+  iconPath?: string;
+  iconSize?: number;
   showAppName?: boolean;
   showUsageStats?: boolean;
   showTodayUsage?: boolean;
@@ -46,6 +49,7 @@ export interface OverlayConfig {
   buttonMarginTop?: number;
   showCloseButton?: boolean;
   closeButtonColor?: string;
+  closeButtonText?: string;
   // The foreground service's notification, shown while blocking is active.
   notificationTitle?: string;
   notificationText?: string;
