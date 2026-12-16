@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -130,11 +131,9 @@ class OverlayController(private val context: Context) {
             }
         }
         
-        val customIcon = config.iconPath?.let {
-            runCatching { BitmapFactory.decodeFile(it.removePrefix("file://")) }.getOrNull()
-        }
+        val iconSize = config.iconSize.toInt()
+        val customIcon = if (config.showAppIcon) decodeCustomIcon(config.iconPath, iconSize) else null
         if (config.showAppIcon && (customIcon != null || appInfo.iconBase64 != null)) {
-            val iconSize = config.iconSize.toInt()
             val iconImageView = ImageView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
                     bottomMargin = 24
@@ -353,6 +352,18 @@ class OverlayController(private val context: Context) {
         
         container.addView(mainLayout)
         return container
+    }
+    
+    // Decoded no larger than about twice the size it is drawn at.
+    private fun decodeCustomIcon(iconPath: String?, size: Int): Bitmap? {
+        val path = iconPath?.removePrefix("file://") ?: return null
+        return runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, bounds)
+            var sample = 1
+            while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
+            BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+        }.getOrNull()
     }
     
     private fun formatUsageTime(millis: Long): String {

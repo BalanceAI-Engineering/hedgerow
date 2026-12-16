@@ -230,7 +230,9 @@ class ExpoBlockerModule : Module() {
                 descriptionTextSize = (config["descriptionTextSize"] as? Number)?.toFloat() ?: 16f,
                 showAppIcon = (config["showAppIcon"] as? Boolean) ?: true,
                 iconPath = (config["iconPath"] as? String)?.takeIf { it.isNotBlank() },
-                iconSize = (config["iconSize"] as? Number)?.toFloat() ?: 180f,
+                iconSize = expo.modules.appblockerengine.blocker.model.OverlayConfig.validIconSize(
+                    (config["iconSize"] as? Number)?.toFloat()
+                ),
                 showAppName = (config["showAppName"] as? Boolean) ?: true,
                 showUsageStats = (config["showUsageStats"] as? Boolean) ?: false,
                 showTodayUsage = (config["showTodayUsage"] as? Boolean) ?: false,

@@ -160,7 +160,7 @@ class PreferencesManager(context: Context) {
                 descriptionTextSize = json.optDouble("descriptionTextSize", 16.0).toFloat(),
                 showAppIcon = json.optBoolean("showAppIcon", true),
                 iconPath = json.optString("iconPath", "").takeIf { it.isNotEmpty() },
-                iconSize = json.optDouble("iconSize", 180.0).toFloat(),
+                iconSize = OverlayConfig.validIconSize(json.optDouble("iconSize").toFloat()),
                 showAppName = json.optBoolean("showAppName", true),
                 showUsageStats = json.optBoolean("showUsageStats", false),
                 showTodayUsage = json.optBoolean("showTodayUsage", false),

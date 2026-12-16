@@ -32,8 +32,11 @@ export interface OverlayConfig {
   messageTextSize?: number;
   descriptionTextSize?: number;
   showAppIcon?: boolean;
-  // An image file that replaces the blocked app's icon, and the icon's size in pixels.
+  // A local image file (absolute path or file:// URI) shown instead of the
+  // blocked app's icon when showAppIcon is on. An unreadable file falls back
+  // to the app's icon.
   iconPath?: string;
+  // In pixels. Default: 180.
   iconSize?: number;
   showAppName?: boolean;
   showUsageStats?: boolean;

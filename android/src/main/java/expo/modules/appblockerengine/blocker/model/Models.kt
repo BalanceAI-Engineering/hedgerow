@@ -75,7 +75,7 @@ data class OverlayConfig(
     val descriptionTextSize: Float = 16f,
     val showAppIcon: Boolean = true,
     val iconPath: String? = null,
-    val iconSize: Float = 180f,
+    val iconSize: Float = DEFAULT_ICON_SIZE,
     val showAppName: Boolean = true,
     val showUsageStats: Boolean = false,
     val showTodayUsage: Boolean = false,
@@ -96,7 +96,12 @@ data class OverlayConfig(
     val notificationChannelName: String = DEFAULT_NOTIFICATION_CHANNEL_NAME
 ) {
     companion object {
+        const val DEFAULT_ICON_SIZE = 180f
         const val DEFAULT_CLOSE_BUTTON_TEXT = "Close"
+
+        // -1 and -2 would read as MATCH_PARENT and WRAP_CONTENT.
+        fun validIconSize(size: Float?): Float =
+            size?.takeIf { it.isFinite() && it >= 1f } ?: DEFAULT_ICON_SIZE
         const val DEFAULT_NOTIFICATION_TITLE = "App Blocker Active"
         const val DEFAULT_NOTIFICATION_TEXT = "Monitoring apps in background"
         const val DEFAULT_NOTIFICATION_CHANNEL_NAME = "App Blocker"

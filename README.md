@@ -382,7 +382,9 @@ export default function App() {
 ```typescript
 {
   showAppIcon?: boolean,      // Show app icon (default: true)
-  iconPath?: string,          // Image file shown instead of the blocked app's icon
+  iconPath?: string,          // Local image file (absolute path or file:// URI) shown instead of the
+                              // blocked app's icon when showAppIcon is true; an unreadable file,
+                              // a remote URL or an asset URI falls back to the app's icon
   iconSize?: number,          // Icon size in pixels (default: 180)
   showAppName?: boolean,      // Show "AppName is blocked" (default: true)
   showTodayUsage?: boolean,   // Show today's usage time (default: false)
