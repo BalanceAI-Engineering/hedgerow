@@ -248,7 +248,9 @@ class ExpoBlockerModule : Module() {
                 notificationText = (config["notificationText"] as? String)?.takeIf { it.isNotBlank() }
                     ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_NOTIFICATION_TEXT,
                 notificationChannelName = (config["notificationChannelName"] as? String)?.takeIf { it.isNotBlank() }
-                    ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_NOTIFICATION_CHANNEL_NAME
+                    ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_NOTIFICATION_CHANNEL_NAME,
+                notificationTextUnlocked = (config["notificationTextUnlocked"] as? String)?.takeIf { it.isNotBlank() },
+                notificationTextUnlockedFocus = (config["notificationTextUnlockedFocus"] as? String)?.takeIf { it.isNotBlank() }
             )
             appBlockerManager.updateOverlayConfig(overlayConfig)
             promise.resolve(mapOf("success" to true))
@@ -281,7 +283,9 @@ class ExpoBlockerModule : Module() {
                 "closeButtonColor" to config.closeButtonColor,
                 "notificationTitle" to config.notificationTitle,
                 "notificationText" to config.notificationText,
-                "notificationChannelName" to config.notificationChannelName
+                "notificationChannelName" to config.notificationChannelName,
+                "notificationTextUnlocked" to config.notificationTextUnlocked,
+                "notificationTextUnlockedFocus" to config.notificationTextUnlockedFocus
             ))
         }
     }
