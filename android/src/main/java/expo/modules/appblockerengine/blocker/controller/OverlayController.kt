@@ -356,14 +356,34 @@ class OverlayController(private val context: Context) {
     
     // Decoded no larger than about twice the size it is drawn at.
     private fun decodeCustomIcon(iconPath: String?, size: Int): Bitmap? {
-        val path = iconPath?.removePrefix("file://") ?: return null
+        val path = iconPath?.takeIf { it.isNotEmpty() } ?: return null
         return runCatching {
+            val resId = drawableId(path)
+            val decode = { options: BitmapFactory.Options ->
+                if (resId != 0) BitmapFactory.decodeResource(context.resources, resId, options)
+                else BitmapFactory.decodeFile(path.removePrefix("file://"), options)
+            }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, bounds)
+            decode(bounds)
             var sample = 1
             while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
-            BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+            decode(BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inScaled = false
+            })
         }.getOrNull()
+    }
+
+    // A release build bundles a React Native image as a drawable, and its
+    // asset URI is then the resource's name, not a file.
+    private fun drawableId(path: String): Int {
+        val isFile = path.startsWith("/") ||
+            (path.startsWith("file://") && !path.contains("/android_res/"))
+        if (isFile) return 0
+        val name = path.substringAfterLast('/').substringBeforeLast('.')
+        return listOf("drawable", "raw")
+            .map { context.resources.getIdentifier(name, it, context.packageName) }
+            .firstOrNull { it != 0 } ?: 0
     }
     
     private fun formatUsageTime(millis: Long): String {

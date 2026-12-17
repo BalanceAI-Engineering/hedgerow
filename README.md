@@ -382,9 +382,10 @@ export default function App() {
 ```typescript
 {
   showAppIcon?: boolean,      // Show app icon (default: true)
-  iconPath?: string,          // Local image file (absolute path or file:// URI) shown instead of the
-                              // blocked app's icon when showAppIcon is true; an unreadable file,
-                              // a remote URL or an asset URI falls back to the app's icon
+  iconPath?: string,          // Local image file (absolute path or file:// URI), or the name of a
+                              // drawable resource in the host app, shown instead of the blocked
+                              // app's icon when showAppIcon is true; an unreadable image or a
+                              // remote URL falls back to the app's icon
   iconSize?: number,          // Icon size in pixels (default: 180)
   showAppName?: boolean,      // Show "AppName is blocked" (default: true)
   showTodayUsage?: boolean,   // Show today's usage time (default: false)
@@ -417,12 +418,16 @@ export default function App() {
 
 ### Foreground Notification Options
 
-The service reads these when it starts, so set them with `updateOverlayConfig` before `block()` or `scheduleAt()`; an update while blocking is already running shows on the next start. Blank values fall back to the defaults.
+Set these with `updateOverlayConfig` before calling `block()`, `schedule()`, or `scheduleAt()`. While the service is running, a change to the title or text prompts a new blocking check. The service reads the channel name when it starts.
+
+Omitted or blank title, locked text, and channel names use the defaults below. Omitted or blank unlocked messages inherit the text shown in the comments. Use unlocked text that fits both a pause and a pending schedule if your app uses both.
 
 ```typescript
 {
   notificationTitle?: string,       // default: "App Blocker Active"
   notificationText?: string,        // default: "Monitoring apps in background"
+  notificationTextUnlocked?: string, // While apps are unlocked (falls back to notificationText)
+  notificationTextUnlockedFocus?: string, // While unlocked with a focus window still due (falls back to notificationTextUnlocked, then notificationText)
   notificationChannelName?: string, // Shown in the app's notification settings (default: "App Blocker")
 }
 ```

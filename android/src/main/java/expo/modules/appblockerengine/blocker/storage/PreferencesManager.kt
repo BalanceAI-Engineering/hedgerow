@@ -64,6 +64,14 @@ class PreferencesManager(context: Context) {
         }
     }
     
+    internal fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    internal fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+    }
+
     fun saveState(state: BlockerState) {
         prefs.edit().apply {
             putBoolean(KEY_IS_BLOCKING, state.isBlocking)
@@ -109,6 +117,9 @@ class PreferencesManager(context: Context) {
         }
     }
     
+    @Volatile
+    private var cachedOverlayConfig: Pair<String, OverlayConfig>? = null
+
     fun saveOverlayConfig(config: OverlayConfig) {
         val json = JSONObject().apply {
             put("title", config.title)
@@ -140,6 +151,8 @@ class PreferencesManager(context: Context) {
             put("notificationTitle", config.notificationTitle)
             put("notificationText", config.notificationText)
             put("notificationChannelName", config.notificationChannelName)
+            put("notificationTextUnlocked", config.notificationTextUnlocked)
+            put("notificationTextUnlockedFocus", config.notificationTextUnlockedFocus)
         }
         prefs.edit().putString(KEY_OVERLAY_CONFIG, json.toString()).apply()
     }
@@ -147,7 +160,11 @@ class PreferencesManager(context: Context) {
     fun loadOverlayConfig(): OverlayConfig {
         val jsonStr = prefs.getString(KEY_OVERLAY_CONFIG, null) ?: return OverlayConfig()
         
-        return try {
+        cachedOverlayConfig?.let { (storedJson, config) ->
+            if (storedJson == jsonStr) return config
+        }
+
+        val config = try {
             val json = JSONObject(jsonStr)
             OverlayConfig(
                 title = json.optString("title", "App Blocked"),
@@ -178,11 +195,15 @@ class PreferencesManager(context: Context) {
                 closeButtonText = json.optString("closeButtonText", OverlayConfig.DEFAULT_CLOSE_BUTTON_TEXT),
                 notificationTitle = json.optString("notificationTitle", OverlayConfig.DEFAULT_NOTIFICATION_TITLE),
                 notificationText = json.optString("notificationText", OverlayConfig.DEFAULT_NOTIFICATION_TEXT),
-                notificationChannelName = json.optString("notificationChannelName", OverlayConfig.DEFAULT_NOTIFICATION_CHANNEL_NAME)
+                notificationChannelName = json.optString("notificationChannelName", OverlayConfig.DEFAULT_NOTIFICATION_CHANNEL_NAME),
+                notificationTextUnlocked = json.optString("notificationTextUnlocked").takeIf { it.isNotBlank() },
+                notificationTextUnlockedFocus = json.optString("notificationTextUnlockedFocus").takeIf { it.isNotBlank() }
             )
         } catch (e: Exception) {
             OverlayConfig()
         }
+        cachedOverlayConfig = jsonStr to config
+        return config
     }
     
     fun saveButtonCallback(callback: String?) {
