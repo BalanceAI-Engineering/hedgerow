@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import expo.modules.appblockerengine.blocker.model.AppInfo
 import expo.modules.appblockerengine.blocker.model.OverlayConfig
@@ -350,7 +351,11 @@ class OverlayController(private val context: Context) {
             mainLayout.addView(buttonWrapper)
         }
         
-        container.addView(mainLayout)
+        // On a window too short for the content, the buttons stay reachable.
+        container.addView(ScrollView(context).apply {
+            isFillViewport = true
+            addView(mainLayout)
+        })
         return container
     }
     
