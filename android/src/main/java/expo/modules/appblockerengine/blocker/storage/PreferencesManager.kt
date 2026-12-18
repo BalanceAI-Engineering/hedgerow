@@ -131,6 +131,8 @@ class PreferencesManager(context: Context) {
             put("messageTextSize", config.messageTextSize.toDouble())
             put("descriptionTextSize", config.descriptionTextSize.toDouble())
             put("showAppIcon", config.showAppIcon)
+            put("iconPath", config.iconPath ?: "")
+            put("iconSize", config.iconSize.toDouble())
             put("showAppName", config.showAppName)
             put("showUsageStats", config.showUsageStats)
             put("showTodayUsage", config.showTodayUsage)
@@ -145,6 +147,7 @@ class PreferencesManager(context: Context) {
             put("buttonMarginTop", config.buttonMarginTop.toDouble())
             put("showCloseButton", config.showCloseButton)
             put("closeButtonColor", config.closeButtonColor)
+            put("closeButtonText", config.closeButtonText)
             put("notificationTitle", config.notificationTitle)
             put("notificationText", config.notificationText)
             put("notificationChannelName", config.notificationChannelName)
@@ -173,6 +176,8 @@ class PreferencesManager(context: Context) {
                 messageTextSize = json.optDouble("messageTextSize", 18.0).toFloat(),
                 descriptionTextSize = json.optDouble("descriptionTextSize", 16.0).toFloat(),
                 showAppIcon = json.optBoolean("showAppIcon", true),
+                iconPath = json.optString("iconPath", "").takeIf { it.isNotEmpty() },
+                iconSize = OverlayConfig.validIconSize(json.optDouble("iconSize").toFloat()),
                 showAppName = json.optBoolean("showAppName", true),
                 showUsageStats = json.optBoolean("showUsageStats", false),
                 showTodayUsage = json.optBoolean("showTodayUsage", false),
@@ -187,6 +192,7 @@ class PreferencesManager(context: Context) {
                 buttonMarginTop = json.optDouble("buttonMarginTop", 40.0).toFloat(),
                 showCloseButton = json.optBoolean("showCloseButton", false),
                 closeButtonColor = json.optString("closeButtonColor", "#666666"),
+                closeButtonText = json.optString("closeButtonText", OverlayConfig.DEFAULT_CLOSE_BUTTON_TEXT),
                 notificationTitle = json.optString("notificationTitle", OverlayConfig.DEFAULT_NOTIFICATION_TITLE),
                 notificationText = json.optString("notificationText", OverlayConfig.DEFAULT_NOTIFICATION_TEXT),
                 notificationChannelName = json.optString("notificationChannelName", OverlayConfig.DEFAULT_NOTIFICATION_CHANNEL_NAME),

@@ -32,6 +32,12 @@ export interface OverlayConfig {
   messageTextSize?: number;
   descriptionTextSize?: number;
   showAppIcon?: boolean;
+  // A local image file (absolute path or file:// URI), or the name of a
+  // drawable resource in the host app, shown instead of the blocked app's icon
+  // when showAppIcon is on. An unreadable image falls back to the app's icon.
+  iconPath?: string;
+  // In pixels. Default: 180.
+  iconSize?: number;
   showAppName?: boolean;
   showUsageStats?: boolean;
   showTodayUsage?: boolean;
@@ -46,6 +52,7 @@ export interface OverlayConfig {
   buttonMarginTop?: number;
   showCloseButton?: boolean;
   closeButtonColor?: string;
+  closeButtonText?: string;
   // The foreground service's notification, including while apps are unlocked.
   notificationTitle?: string;
   notificationText?: string;

@@ -382,6 +382,11 @@ export default function App() {
 ```typescript
 {
   showAppIcon?: boolean,      // Show app icon (default: true)
+  iconPath?: string,          // Local image file (absolute path or file:// URI), or the name of a
+                              // drawable resource in the host app, shown instead of the blocked
+                              // app's icon when showAppIcon is true; an unreadable image or a
+                              // remote URL falls back to the app's icon
+  iconSize?: number,          // Icon size in pixels (default: 180)
   showAppName?: boolean,      // Show "AppName is blocked" (default: true)
   showTodayUsage?: boolean,   // Show today's usage time (default: false)
   showUsageStats?: boolean,   // Show usage stats (default: false)
@@ -405,8 +410,9 @@ export default function App() {
 ### Close Button Options
 ```typescript
 {
-  showCloseButton?: boolean,     // Show close button (default: false)
-  closeButtonColor?: string,     // Close button hex color (default: "#666666")
+  showCloseButton?: boolean,     // Show a close button that goes to the home screen (default: false)
+  closeButtonColor?: string,     // Close button text hex color (default: "#666666")
+  closeButtonText?: string,      // Close button label (default: "Close")
 }
 ```
 
