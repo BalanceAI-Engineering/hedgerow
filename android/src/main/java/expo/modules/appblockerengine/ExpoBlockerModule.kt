@@ -238,6 +238,10 @@ class ExpoBlockerModule : Module() {
                 messageTextSize = (config["messageTextSize"] as? Number)?.toFloat() ?: 18f,
                 descriptionTextSize = (config["descriptionTextSize"] as? Number)?.toFloat() ?: 16f,
                 showAppIcon = (config["showAppIcon"] as? Boolean) ?: true,
+                iconPath = (config["iconPath"] as? String)?.takeIf { it.isNotBlank() },
+                iconSize = expo.modules.appblockerengine.blocker.model.OverlayConfig.validIconSize(
+                    (config["iconSize"] as? Number)?.toFloat()
+                ),
                 showAppName = (config["showAppName"] as? Boolean) ?: true,
                 showUsageStats = (config["showUsageStats"] as? Boolean) ?: false,
                 showTodayUsage = (config["showTodayUsage"] as? Boolean) ?: false,
@@ -252,12 +256,16 @@ class ExpoBlockerModule : Module() {
                 buttonMarginTop = (config["buttonMarginTop"] as? Number)?.toFloat() ?: 40f,
                 showCloseButton = (config["showCloseButton"] as? Boolean) ?: false,
                 closeButtonColor = config["closeButtonColor"] as? String ?: "#666666",
+                closeButtonText = (config["closeButtonText"] as? String)?.takeIf { it.isNotBlank() }
+                    ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_CLOSE_BUTTON_TEXT,
                 notificationTitle = (config["notificationTitle"] as? String)?.takeIf { it.isNotBlank() }
                     ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_NOTIFICATION_TITLE,
                 notificationText = (config["notificationText"] as? String)?.takeIf { it.isNotBlank() }
                     ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_NOTIFICATION_TEXT,
                 notificationChannelName = (config["notificationChannelName"] as? String)?.takeIf { it.isNotBlank() }
-                    ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_NOTIFICATION_CHANNEL_NAME
+                    ?: expo.modules.appblockerengine.blocker.model.OverlayConfig.DEFAULT_NOTIFICATION_CHANNEL_NAME,
+                notificationTextUnlocked = (config["notificationTextUnlocked"] as? String)?.takeIf { it.isNotBlank() },
+                notificationTextUnlockedFocus = (config["notificationTextUnlockedFocus"] as? String)?.takeIf { it.isNotBlank() }
             )
             appBlockerManager.updateOverlayConfig(overlayConfig)
             promise.resolve(mapOf("success" to true))
@@ -275,6 +283,8 @@ class ExpoBlockerModule : Module() {
                 "messageTextSize" to config.messageTextSize,
                 "descriptionTextSize" to config.descriptionTextSize,
                 "showAppIcon" to config.showAppIcon,
+                "iconPath" to config.iconPath,
+                "iconSize" to config.iconSize,
                 "showAppName" to config.showAppName,
                 "showUsageStats" to config.showUsageStats,
                 "showTodayUsage" to config.showTodayUsage,
@@ -288,9 +298,12 @@ class ExpoBlockerModule : Module() {
                 "buttonMarginTop" to config.buttonMarginTop,
                 "showCloseButton" to config.showCloseButton,
                 "closeButtonColor" to config.closeButtonColor,
+                "closeButtonText" to config.closeButtonText,
                 "notificationTitle" to config.notificationTitle,
                 "notificationText" to config.notificationText,
-                "notificationChannelName" to config.notificationChannelName
+                "notificationChannelName" to config.notificationChannelName,
+                "notificationTextUnlocked" to config.notificationTextUnlocked,
+                "notificationTextUnlockedFocus" to config.notificationTextUnlockedFocus
             ))
         }
     }
