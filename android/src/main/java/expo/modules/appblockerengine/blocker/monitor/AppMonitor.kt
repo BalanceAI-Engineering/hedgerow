@@ -323,4 +323,33 @@ class AppMonitor(private val context: Context) {
         }
         return sessions
     }
+
+    // Periods one of the given apps was in front, from the activity events
+    // (kept for roughly ten days). A session already running at startMillis is
+    // left out, as in getScreenSessions.
+    fun getAppSessions(packageNames: Set<String>, startMillis: Long, endMillis: Long): List<ScreenSession> {
+        if (packageNames.isEmpty() || !hasUsageStatsPermission()) {
+            return emptyList()
+        }
+
+        // Its own tracker: the lock poll's is live state.
+        val counter = AppSessionCounter(packageNames)
+        val events = usageStatsManager.queryEvents(startMillis, endMillis)
+        val event = UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val at = event.timeStamp
+            when (event.eventType) {
+                RESUMED_EVENT -> counter.onResumed(event.packageName, event.className, at)
+                PAUSED_EVENT -> counter.onPaused(event.packageName, event.className, at)
+                UsageEvents.Event.ACTIVITY_STOPPED ->
+                    counter.onStopped(event.packageName, event.className, at)
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> counter.onScreenOff(at)
+                UsageEvents.Event.SCREEN_INTERACTIVE -> counter.onScreenOn()
+                UsageEvents.Event.DEVICE_SHUTDOWN -> counter.onShutdown(at)
+            }
+        }
+
+        return counter.finish(minOf(endMillis, System.currentTimeMillis()))
+    }
 }

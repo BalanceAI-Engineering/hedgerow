@@ -201,6 +201,15 @@ class ExpoBlockerModule : Module() {
             })
         }
 
+        AsyncFunction("getAppSessions") { packageNames: List<String>, startMillis: Double, endMillis: Double, promise: Promise ->
+            val sessions = appBlockerManager.getAppSessions(
+                packageNames.toSet(), startMillis.toLong(), endMillis.toLong()
+            )
+            promise.resolve(sessions.map { session ->
+                mapOf("start" to session.startMillis, "end" to session.endMillis)
+            })
+        }
+
         AsyncFunction("checkPermissions") { promise: Promise ->
             promise.resolve(mapOf(
                 "usageStats" to appBlockerManager.hasUsageStatsPermission(),

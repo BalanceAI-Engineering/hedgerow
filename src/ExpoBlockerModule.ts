@@ -35,6 +35,7 @@ type ExpoBlockerNativeModule = {
   getUsageStats(): Promise<AppUsageStat[]>;
   getAppUsageTime(packageName: string): Promise<AppUsageTime>;
   getScreenSessions(startMillis: number, endMillis: number): Promise<ScreenSession[] | null>;
+  getAppSessions(packageNames: string[], startMillis: number, endMillis: number): Promise<ScreenSession[]>;
   checkPermissions(): Promise<PermissionStatus>;
   setExcludeApps(apps: string[]): Promise<{ success: boolean }>;
   getExcludeApps(): Promise<string[]>;

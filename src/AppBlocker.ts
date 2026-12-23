@@ -127,6 +127,17 @@ export class AppBlocker {
     return await this.module.getScreenSessions(startMillis, endMillis);
   }
 
+  // When any of the given apps was in front; empty without usage access. The
+  // screen going off ends a session. A session already running at startMillis
+  // is left out.
+  async getAppSessions(
+    packageNames: string[],
+    startMillis: number,
+    endMillis: number,
+  ): Promise<ScreenSession[]> {
+    return await this.module.getAppSessions(packageNames, startMillis, endMillis);
+  }
+
   async checkPermissions(): Promise<PermissionStatus> {
     return await this.module.checkPermissions();
   }
