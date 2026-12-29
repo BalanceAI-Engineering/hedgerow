@@ -127,6 +127,19 @@ export class AppBlocker {
     return await this.module.getScreenSessions(startMillis, endMillis);
   }
 
+  // When any of the given apps was in front; null below Android 9, empty
+  // without usage access. The screen going off ends a session. A session
+  // already running at startMillis is left out. Android keeps about ten days
+  // of events, so older time is missing. Time on the App Lock screen counts,
+  // as the app stays in front under it.
+  async getAppSessions(
+    packageNames: string[],
+    startMillis: number,
+    endMillis: number,
+  ): Promise<ScreenSession[] | null> {
+    return await this.module.getAppSessions(packageNames, startMillis, endMillis);
+  }
+
   async checkPermissions(): Promise<PermissionStatus> {
     return await this.module.checkPermissions();
   }

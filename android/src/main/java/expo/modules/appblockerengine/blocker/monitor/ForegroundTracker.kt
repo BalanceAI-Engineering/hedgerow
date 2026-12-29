@@ -47,5 +47,9 @@ class ForegroundTracker {
     }
 
     val foregroundPackage: String?
-        get() = resumed.lastOrNull()?.first ?: lastInFront
+        get() = resumedPackage ?: lastInFront
+
+    // Null once everything has paused, where foregroundPackage keeps the last.
+    val resumedPackage: String?
+        get() = resumed.lastOrNull()?.first
 }

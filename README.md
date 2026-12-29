@@ -341,6 +341,7 @@ export default function App() {
 | `getUsageStats()` | - | Get today's app usage stats |
 | `getAppUsageTime(package)` | `string` | Get usage for specific app |
 | `getScreenSessions(startMillis, endMillis)` | `number`, `number` (epoch ms) | Get the periods the screen was on (`{ start, end }[]`); a session already on at `startMillis` is left out, so query from earlier to cover it; `null` below Android 9, empty without usage access |
+| `getAppSessions(packageNames, startMillis, endMillis)` | `string[]`, `number`, `number` (epoch ms) | Get the periods any of the given apps was in front (`{ start, end }[]`); a session already running at `startMillis` is left out, so query from earlier to cover it; reaches back about ten days; time on the App Lock screen counts; `null` below Android 9, empty without usage access |
 | `setExcludeApps(apps)` | `string[]` | Set apps to exclude |
 | `getExcludeApps()` | - | Get excluded apps list |
 | `updateOverlayConfig(config)` | `OverlayConfig` | Customize overlay UI |
