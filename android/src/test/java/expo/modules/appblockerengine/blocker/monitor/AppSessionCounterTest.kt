@@ -83,6 +83,16 @@ class AppSessionCounterTest {
     }
 
     @Test
+    fun afterAMissedPauseCountingWaitsForTheNextEventOnceTheScreenIsOn() {
+        counter.onResumed(clock, "DeskClock", 100)
+        counter.onScreenOff(300)
+        counter.onScreenOn()
+        counter.onStopped(launcher, "Home", 700)
+
+        assertEquals(sessions(100L to 300L, 700L to 1000L), counter.finish(1000))
+    }
+
+    @Test
     fun endsAtAShutdownNotAtTheNextBoot() {
         counter.onResumed(clock, "DeskClock", 100)
         counter.onShutdown(200)

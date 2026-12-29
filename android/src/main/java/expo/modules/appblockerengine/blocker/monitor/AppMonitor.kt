@@ -326,8 +326,13 @@ class AppMonitor(private val context: Context) {
 
     // Periods one of the given apps was in front, from the activity events
     // (kept for roughly ten days). A session already running at startMillis is
-    // left out, as in getScreenSessions.
-    fun getAppSessions(packageNames: Set<String>, startMillis: Long, endMillis: Long): List<ScreenSession> {
+    // left out, as in getScreenSessions. Null below Android 9, where no screen
+    // events exist to end a session. The lock screen is an overlay, not an
+    // activity, so time behind it counts until the app is left.
+    fun getAppSessions(packageNames: Set<String>, startMillis: Long, endMillis: Long): List<ScreenSession>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            return null
+        }
         if (packageNames.isEmpty() || !hasUsageStatsPermission()) {
             return emptyList()
         }

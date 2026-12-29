@@ -205,7 +205,7 @@ class ExpoBlockerModule : Module() {
             val sessions = appBlockerManager.getAppSessions(
                 packageNames.toSet(), startMillis.toLong(), endMillis.toLong()
             )
-            promise.resolve(sessions.map { session ->
+            promise.resolve(sessions?.map { session ->
                 mapOf("start" to session.startMillis, "end" to session.endMillis)
             })
         }
